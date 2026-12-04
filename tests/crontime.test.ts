@@ -574,6 +574,18 @@ describe('crontime', () => {
 		const nextDate = cronTime.getNextDateFrom(currentDate, 'Europe/Berlin');
 		expect(nextDate.toISO()).toEqual('2025-10-26T02:00:00.000+01:00');
 	});
+	it('should resolve a wall time whose zone offset has changed since the transition', () => {
+		// america/Scoresbysund is UTC-2 in 2026 but was UTC+0 on 28 Oct 2017,
+		// the day before its fall-back; the current offset used as the guess
+		// landed one hour later and rewound the search to March
+		const start = DateTime.fromISO('2017-10-28T01:00:00Z', {
+			zone: 'America/Scoresbysund'
+		});
+		const cronTime = new CronTime('59 23 * * *');
+		const nextDate = cronTime.getNextDateFrom(start, 'America/Scoresbysund');
+		expect(nextDate.toISO()).toEqual('2017-10-28T23:59:00.000+00:00');
+		expect(nextDate.toMillis()).toBeGreaterThan(start.toMillis());
+	});
 	it('Should schedule jobs inside offset changes when started exactly one month before, for monthly jobs', () => {
 		// there is a DST jump on March 9 at midnight
 		let currentDate = DateTime.fromISO('2025-02-09T00:30:00', {
