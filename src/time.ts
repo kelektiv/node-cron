@@ -369,16 +369,48 @@ export class CronTime {
 
 		// handle cases where time jumps forward due to Daylight Savings
 
-		const expectedHour = date.hour;
-		const expectedMinute = date.minute;
+		const expected = {
+			year: date.year,
+			month: date.month,
+			day: date.day,
+			hour: date.hour,
+			minute: date.minute,
+			second: date.second
+		};
+		const matchesWallTime = (candidate: DateTime) =>
+			candidate.year === expected.year &&
+			candidate.month === expected.month &&
+			candidate.day === expected.day &&
+			candidate.hour === expected.hour &&
+			candidate.minute === expected.minute &&
+			candidate.second === expected.second;
 
 		date = DateTime.fromFormat(
-			`${date.year}-${date.month}-${date.day} ${date.hour}:${date.minute}:${date.second}`,
+			`${expected.year}-${expected.month}-${expected.day} ${expected.hour}:${expected.minute}:${expected.second}`,
 			'yyyy-M-d H:m:s',
 			{
 				zone: timeZone
 			}
 		);
+		if (!matchesWallTime(date)) {
+			// luxon guesses with the current offset, which lands on another hour
+			// when the zone changed offset since that date; set() starts from the
+			// offset in force at that day
+			const rebuilt = DateTime.fromFormat(
+				`${expected.year}-${expected.month}-${expected.day}`,
+				'yyyy-M-d',
+				{
+					zone: timeZone
+				}
+			).set({
+				hour: expected.hour,
+				minute: expected.minute,
+				second: expected.second
+			});
+			if (matchesWallTime(rebuilt)) {
+				date = rebuilt;
+			}
+		}
 		// january falls inside daylight saving time in the southern hemisphere,
 		// so the offset outside daylight saving time is the smaller of the
 		// january and july offsets
@@ -401,7 +433,7 @@ export class CronTime {
 		// if date we assume to not be under daylight savings has a different offset
 		// rewind until just after the offset
 		if (
-			(expectedHour !== date.hour || expectedMinute !== date.minute) &&
+			(expected.hour !== date.hour || expected.minute !== date.minute) &&
 			nonDSTReferenceDate.offset !== date.offset
 		) {
 			while (date.minus({ minute: 1 }).offset !== nonDSTReferenceDate.offset) {
