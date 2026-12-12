@@ -298,7 +298,7 @@ export class CronTime {
 		 * next matching time will be 29 February 2104
 		 * source: https://github.com/cronie-crond/cronie/blob/0d669551680f733a4bdd6bab082a0b3d6d7f089c/src/cronnext.c#L401-L403
 		 */
-		const maxMatch = DateTime.now().plus({ years: 8 });
+		const maxMatch = date.plus({ years: 8 });
 		// determine next date
 		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
 		while (true) {
