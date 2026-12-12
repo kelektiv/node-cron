@@ -782,6 +782,17 @@ describe('crontime', () => {
 		expect(actual).toEqual(expected);
 	});
 
+	it('should search from each previous occurrence when listing leap days', () => {
+		sinon.useFakeTimers(Date.UTC(2026, 0, 1));
+		const cronTime = new CronTime('0 0 29 2 *', 'UTC');
+		expect(cronTime.sendAt(3).map(date => date.toISODate())).toEqual([
+			'2028-02-29',
+			'2032-02-29',
+			'2036-02-29'
+		]);
+	});
+
+
 	it('should detect real date in the past', () => {
 		const clock = sinon.useFakeTimers();
 		const d = new Date();
