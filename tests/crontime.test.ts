@@ -467,6 +467,17 @@ describe('crontime', () => {
 		);
 		expect(nextOnTheHour.toISO()).toEqual('2017-10-28T23:00:00.000+00:00');
 	});
+	it('should not return a date before the start when the zone offset has changed since', () => {
+		// pacific/Apia was UTC-10:00 in Sep 2011; its offset today differs,
+		// so resolving the wall time with the current offset lands before
+		// the start even though no fall-back transition is involved
+		const cronTime = new CronTime('30 1 * * *', 'Pacific/Apia');
+		const start = DateTime.fromISO('2011-09-25T01:00:00-10:00', {
+			zone: 'Pacific/Apia'
+		});
+		const nextDate = cronTime.getNextDateFrom(start, 'Pacific/Apia');
+		expect(nextDate.toISO()).toEqual('2011-09-25T01:30:00.000-10:00');
+	});
 	it('should not execute immediately if conditions have not been met during forward DST jump', () => {
 		// europe/Paris DST starts at 30 Mar 2025, 02:00 (+1 to hours)
 		let currentDate = DateTime.fromISO('2025-03-30T01:59', {
