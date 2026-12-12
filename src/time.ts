@@ -3,6 +3,7 @@ import { DateTime, Zone } from 'luxon';
 import {
 	ALIASES,
 	CONSTRAINTS,
+	MONTH_MAX_DAYS,
 	PARSE_DEFAULTS,
 	PRESETS,
 	RE_RANGE,
@@ -521,6 +522,26 @@ export class CronTime {
 			const cur =
 				units[i - (TIME_UNITS_LEN - unitsLen)] ?? PARSE_DEFAULTS[unit];
 			this._parseField(cur, unit);
+		}
+
+		this._verifyDayOfMonthOccurs();
+	}
+
+	/**
+	 * throw if no day of the day-of-month field exists in any month of the
+	 * month field (e.g. 30 2), as such an expression never fires. when the
+	 * day of week is restricted, the two fields are OR-ed, so it still can
+	 */
+	private _verifyDayOfMonthOccurs() {
+		if (Object.keys(this.dayOfWeek).length === 7) {
+			const firstDay = Math.min(...Object.keys(this.dayOfMonth).map(Number));
+			const months = Object.keys(this.month).map(Number);
+			// february counts its leap-year day
+			if (months.every(month => firstDay > (MONTH_MAX_DAYS[month - 1] ?? 31))) {
+				throw new CronError(
+					`Day of month ${firstDay} never occurs in month ${months.join(', ')}`
+				);
+			}
 		}
 	}
 

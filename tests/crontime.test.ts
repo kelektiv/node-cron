@@ -830,4 +830,35 @@ describe('validateCronExpression', () => {
 			expect(validation.error).toBeInstanceOf(CronError);
 		});
 	});
+
+	it('should return false for a day of month that never occurs in its months', () => {
+		const neverExpressions = [
+			'0 0 30 2 *',
+			'0 0 31 2 *',
+			'0 0 31 4,6,9,11 *',
+			'0 0 30-31 feb *'
+		];
+
+		neverExpressions.forEach(expression => {
+			const validation = validateCronExpression(expression);
+			expect(validation.valid).toBe(false);
+			expect(validation.error).toBeInstanceOf(CronError);
+			expect(validation.error?.message).toMatch(/never occurs/);
+		});
+	});
+
+	it('should return true for a day of month that occurs in one of its months', () => {
+		const expressions = [
+			// leap years
+			'0 0 29 2 *',
+			'0 0 31 2,3 *',
+			'0 0 1,31 4 *',
+			// day of week is OR-ed with day of month, so mondays in february match
+			'0 0 30 2 1'
+		];
+
+		expressions.forEach(expression => {
+			expect(validateCronExpression(expression).valid).toBe(true);
+		});
+	});
 });
