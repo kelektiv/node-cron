@@ -274,13 +274,18 @@ export class CronJob<OC extends CronOnCompleteCommand | null = null, C = null> {
 			const diff = startTime + timeout - Date.now();
 
 			if (diff > 0) {
-				let newTimeout = this.cronTime.getTimeout();
+				try {
+					let newTimeout = this.cronTime.getTimeout();
 
-				if (newTimeout > diff) {
-					newTimeout = diff;
+					if (newTimeout > diff) {
+						newTimeout = diff;
+					}
+
+					remaining += newTimeout;
+				} catch {
+					// a one-time date that has just passed has no next occurrence
+					// (see #813): the timer woke up slightly early, so fire now
 				}
-
-				remaining += newTimeout;
 			}
 
 			// if there is sleep time remaining, calculate how long and go to sleep
