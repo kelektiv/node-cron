@@ -407,6 +407,9 @@ export class CronTime {
 			while (date.minus({ minute: 1 }).offset !== nonDSTReferenceDate.offset) {
 				date = date.minus({ minute: 1 });
 			}
+			while (date.minus({ second: 1 }).offset !== nonDSTReferenceDate.offset) {
+				date = date.minus({ second: 1 });
+			}
 			return date;
 		}
 
