@@ -1,7 +1,7 @@
 {
 	"name": "cron",
 	"description": "Cron jobs for your node",
-	"version": "4.4.2",
+	"version": "5.0.0-beta.4",
 	"author": "Brandon der Blätter <https://intcreator.com/> (https://github.com/intcreator)",
 	"funding": {
 		"type": "ko-fi",
@@ -28,8 +28,8 @@
 		"prepare": "husky"
 	},
 	"dependencies": {
-		"@types/luxon": "~3.7.0",
-		"luxon": "~3.7.0"
+		"@types/luxon": "~3.7.6",
+		"luxon": "~3.7.2"
 	},
 	"devDependencies": {
 		"@commitlint/cli": "20.5.3",
