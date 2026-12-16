@@ -1,3 +1,37 @@
+## [5.0.0](https://github.com/kelektiv/node-cron/compare/v4.4.2...v5.0.0) (2026-12-16)
+
+### ⚠ Breaking changes
+
+* drop Node v18, v20, and v23; deprecate the
+parameterized constructor, and remove `child_process`. We're supporting
+newer maintenance LTS versions of Node
+
+## Related Issue
+
+<!--- This project only accepts pull requests related to open issues -->
+<!--- If suggesting a new feature or change, please discuss it in an
+issue first -->
+<!--- If fixing a bug, there should be an issue describing it with steps
+to reproduce -->
+<!--- Please link to the issue here: -->
+
+### ✨ Features
+
+* drop Node v18, v20, and v23; deprecate the parameterized constructor, and remove child_process ([#1119](https://github.com/kelektiv/node-cron/issues/1119)) ([9f0ba79](https://github.com/kelektiv/node-cron/commit/9f0ba7924556d8a13c952488d18dc37062b7c38d)), closes [#674](https://github.com/kelektiv/node-cron/issues/674)
+
+### ♻️ Chores
+
+* **action:** update actions/setup-node action to v7.2.0 ([#1116](https://github.com/kelektiv/node-cron/issues/1116)) ([eaa5d8a](https://github.com/kelektiv/node-cron/commit/eaa5d8aaaf1b223a7e3dc7d36fea1bb85db6395c))
+* **action:** update amannn/action-semantic-pull-request action to v6.1.4 ([32232d3](https://github.com/kelektiv/node-cron/commit/32232d39aa2affc2f9f4ecdd6d30569885103b47))
+* **action:** update github/codeql-action action to v4.39.5 ([9183457](https://github.com/kelektiv/node-cron/commit/91834578de1a72d116abffea437dc9ca4a982c28))
+* **action:** update github/codeql-action action to v4.39.6 ([3da25f4](https://github.com/kelektiv/node-cron/commit/3da25f4d420d6d0076e9b456ed235055c0db69e0))
+* **action:** update marocchino/sticky-pull-request-comment action to v4 ([#1111](https://github.com/kelektiv/node-cron/issues/1111)) ([cbd6e0b](https://github.com/kelektiv/node-cron/commit/cbd6e0b66ef8e47c7c7bb8892f2f5fb7cca0dc1b))
+* **action:** update ossf/scorecard-action action to v2.6.0 ([3c71f58](https://github.com/kelektiv/node-cron/commit/3c71f58f11abd721280b52004e9b3e7e12a2148f))
+* **action:** update step-security/harden-runner action to v2.23.0 ([4b4b55e](https://github.com/kelektiv/node-cron/commit/4b4b55ec340dc3916b3fe1cb8ddc23cd5d2512a8))
+* **action:** update step-security/harden-runner action to v2.24.0 ([#1117](https://github.com/kelektiv/node-cron/issues/1117)) ([b13f808](https://github.com/kelektiv/node-cron/commit/b13f808fb5180d67175046d35390c8b7f053715d))
+* **deps:** update dependency [@semantic-release](https://github.com/semantic-release)/github to v12.0.11 ([ec94065](https://github.com/kelektiv/node-cron/commit/ec94065fb51cbe12d0fdd8ae6b3487c1b21969d9))
+* **deps:** update dependency [@swc](https://github.com/swc)/core to v1.16.30 ([eaf4519](https://github.com/kelektiv/node-cron/commit/eaf451938e66e0e27e22434318e1e5db763ea4a5))
+
 ## [5.0.0-beta.4](https://github.com/kelektiv/node-cron/compare/v5.0.0-beta.3...v5.0.0-beta.4) (2026-11-24)
 
 ### 🛠 Builds
