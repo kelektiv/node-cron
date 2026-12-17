@@ -60,7 +60,7 @@
 		"prettier": "3.10.2",
 		"semantic-release": "25.0.9",
 		"sinon": "22.1.0",
-		"typescript": "5.9.3",
+		"typescript": "7.0.2",
 		"typescript-eslint": "8.75.0"
 	},
 	"keywords": [
