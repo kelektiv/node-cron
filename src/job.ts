@@ -1,3 +1,4 @@
+import type { DateTime } from 'luxon';
 import { assertExclusiveTimeZoneAndUtcOffset, CronError } from './errors';
 import { CronTime } from './time';
 import {
@@ -225,7 +226,7 @@ export class CronJob<OC extends CronOnCompleteCommand | null = null, C = null> {
 		if (wasRunning) this.start();
 	}
 
-	nextDate() {
+	nextDate(): DateTime {
 		return this.cronTime.sendAt();
 	}
 
@@ -268,7 +269,7 @@ export class CronJob<OC extends CronOnCompleteCommand | null = null, C = null> {
 		}
 	}
 
-	nextDates(i?: number) {
+	nextDates(i?: number): DateTime[] {
 		return this.cronTime.sendAt(i ?? 0);
 	}
 
