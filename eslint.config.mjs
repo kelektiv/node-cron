@@ -1,6 +1,5 @@
 import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';
 import tseslint from 'typescript-eslint';
-import globals from 'globals';
 import tsParser from '@typescript-eslint/parser';
 import jest from 'eslint-plugin-jest';
 import js from '@eslint/js';
@@ -30,12 +29,7 @@ export default [
 		},
 
 		languageOptions: {
-			globals: {
-				...globals.node
-			},
-
 			parser: tsParser,
-			ecmaVersion: 5,
 			sourceType: 'module',
 
 			parserOptions: {

@@ -1,3 +1,4 @@
+import type { DateTime } from 'luxon';
 import { assertExclusiveTimeZoneAndUtcOffset, CronError } from './errors';
 import { CronTime } from './time';
 import {
@@ -141,7 +142,6 @@ export class CronJob<OC extends CronOnCompleteCommand | null = null, C = null> {
 		params: CronJobParams<OC, C>
 	) {
 		// runtime check for JS users
-		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
 		assertExclusiveTimeZoneAndUtcOffset(params.timeZone, params.utcOffset);
 
 		if (params.timeZone != null) {
@@ -226,7 +226,7 @@ export class CronJob<OC extends CronOnCompleteCommand | null = null, C = null> {
 		if (wasRunning) this.start();
 	}
 
-	nextDate() {
+	nextDate(): DateTime {
 		return this.cronTime.sendAt();
 	}
 
@@ -269,7 +269,7 @@ export class CronJob<OC extends CronOnCompleteCommand | null = null, C = null> {
 		}
 	}
 
-	nextDates(i?: number) {
+	nextDates(i?: number): DateTime[] {
 		return this.cronTime.sendAt(i ?? 0);
 	}
 
