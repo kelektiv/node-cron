@@ -300,7 +300,6 @@ export class CronTime {
 		 */
 		const maxMatch = DateTime.now().plus({ years: 8 });
 		// determine next date
-		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
 		while (true) {
 			// hard stop if the current date is after the maximum match interval
 			if (date > maxMatch) {

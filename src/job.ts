@@ -141,7 +141,6 @@ export class CronJob<OC extends CronOnCompleteCommand | null = null, C = null> {
 		params: CronJobParams<OC, C>
 	) {
 		// runtime check for JS users
-		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
 		assertExclusiveTimeZoneAndUtcOffset(params.timeZone, params.utcOffset);
 
 		if (params.timeZone != null) {
