@@ -56,7 +56,7 @@
 		"fast-check": "^4.11.0",
 		"husky": "9.1.7",
 		"jest": "30.5.2",
-		"lint-staged": "15.5.2",
+		"lint-staged": "17.7.0",
 		"prettier": "3.10.2",
 		"semantic-release": "25.0.9",
 		"sinon": "22.1.0",
