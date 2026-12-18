@@ -277,10 +277,27 @@ export class CronJob<OC extends CronOnCompleteCommand | null = null, C = null> {
 		if (this._isActive) return;
 		this._isActive = true;
 
-		const MAXDELAY = 2147483647; // the maximum number of milliseconds setTimeout will wait.
+		// the maximum number of milliseconds to sleep in a single chunk.
+		// setTimeout timers are paused while the host is suspended, so
+		// sleeping a whole long wait in a single call fires the job late
+		// by the entire suspend duration (#671). Sleeping in chunks of
+		// at most a minute and recomputing the remaining wait from the
+		// wall clock on every wake-up bounds the error to a single chunk.
+		// for very long waits the chunk grows (a single wait is split
+		// into at most MAXCHUNKS chunks) so that distant schedules do
+		// not need millions of wake-ups. The chunk size grows with the
+		// wait, so a suspend can still delay a job by up to one chunk:
+		// about 4.3 minutes for a job armed 30 days out, about 52
+		// minutes for one armed a year out.
+		const MAXCHUNK = 60000;
+		const MAXCHUNKS = 10000;
 		let timeout = this.cronTime.getTimeout();
 		let remaining = 0;
 		let startTime: number;
+		// the wall-clock time at which the pending execution is due, and
+		// whether the currently armed timeout is an intermediate chunk
+		let deadline = 0;
+		let isChunked = false;
 
 		const setCronTimeout = (t: number) => {
 			startTime = Date.now();
@@ -292,9 +309,43 @@ export class CronJob<OC extends CronOnCompleteCommand | null = null, C = null> {
 			}
 		};
 
+		// arm a timeout for a wait of `t` milliseconds until the deadline,
+		// chunking it when it is longer than MAXCHUNK. This is the only
+		// path that arms a long sleep, and the chunking keeps every
+		// single sleep far below the setTimeout limit of 2^31 - 1 ms:
+		// a chunk is MAXCHUNK, or the wait split into MAXCHUNKS chunks
+		// when that is bigger.
+		const setChunkedTimeout = (t: number) => {
+			deadline = Date.now() + t;
+			isChunked = t > MAXCHUNK;
+			timeout = isChunked ? Math.max(MAXCHUNK, Math.floor(t / MAXCHUNKS)) : t;
+			setCronTimeout(timeout);
+		};
+
 		// the callback wrapper checks if it needs to sleep another period or not
 		// and does the real callback logic when it's time.
 		const callbackWrapper = () => {
+			if (isChunked) {
+				// an intermediate chunk elapsed. The wall clock may have
+				// jumped while the timer was paused (e.g. the host was
+				// suspended), so recompute the remaining wait from the
+				// deadline instead of trusting the elapsed timer.
+				const wait = deadline - Date.now();
+
+				if (wait > 0) {
+					isChunked = wait > MAXCHUNK;
+					timeout = isChunked
+						? Math.max(MAXCHUNK, Math.floor(wait / MAXCHUNKS))
+						: wait;
+					setCronTimeout(timeout);
+					return;
+				}
+
+				// the deadline has been reached: fall through to the
+				// regular arrival handling below.
+				isChunked = false;
+			}
+
 			const diff = startTime + timeout - Date.now();
 
 			if (diff > 0) {
@@ -307,18 +358,16 @@ export class CronJob<OC extends CronOnCompleteCommand | null = null, C = null> {
 				remaining += newTimeout;
 			}
 
-			// if there is sleep time remaining, calculate how long and go to sleep
-			// again. This processing might make us miss the deadline by a few ms
-			// times the number of sleep sessions. Given a MAXDELAY of almost a
-			// month, this should be no issue.
+			// if there is sleep time remaining, go to sleep again. This
+			// processing might make us miss the deadline by a few ms
+			// times the number of sleep sessions. `remaining` is only
+			// ever set in the early-wake branch above, where it is at
+			// most `diff`, and `diff` is at most the chunk that was just
+			// armed, so it stays far below the setTimeout limit and can
+			// be slept off in a single timeout.
 			if (remaining) {
-				if (remaining > MAXDELAY) {
-					remaining -= MAXDELAY;
-					timeout = MAXDELAY;
-				} else {
-					timeout = remaining;
-					remaining = 0;
-				}
+				timeout = remaining;
+				remaining = 0;
 
 				setCronTimeout(timeout);
 			} else {
@@ -335,14 +384,7 @@ export class CronJob<OC extends CronOnCompleteCommand | null = null, C = null> {
 		};
 
 		if (timeout >= 0) {
-			// don't try to sleep more than MAXDELAY ms at a time.
-
-			if (timeout > MAXDELAY) {
-				remaining = timeout - MAXDELAY;
-				timeout = MAXDELAY;
-			}
-
-			setCronTimeout(timeout);
+			setChunkedTimeout(timeout);
 		} else {
 			// handle negative timeout
 			const absoluteTimeout = Math.abs(timeout);
@@ -363,7 +405,7 @@ export class CronJob<OC extends CronOnCompleteCommand | null = null, C = null> {
 			}
 
 			timeout = this.cronTime.getTimeout();
-			setCronTimeout(timeout);
+			setChunkedTimeout(timeout);
 		}
 	}
 
