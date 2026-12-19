@@ -586,6 +586,17 @@ describe('crontime', () => {
 		expect(nextDate.toISO()).toEqual('2017-10-28T23:59:00.000+00:00');
 		expect(nextDate.toMillis()).toBeGreaterThan(start.toMillis());
 	});
+	it('should return the next wall time after a skipped calendar day', () => {
+		// the zone Pacific/Apia skipped 30 Dec 2011 when it crossed the date line;
+		// starting on 25 Sep with the then-current -10:00 offset must stay on that day
+		const start = DateTime.fromISO('2011-09-25T01:00:00-10:00', {
+			zone: 'Pacific/Apia'
+		});
+		const cronTime = new CronTime('0 30 1 * * *');
+		const nextDate = cronTime.getNextDateFrom(start, 'Pacific/Apia');
+		expect(nextDate.toISO()).toEqual('2011-09-25T01:30:00.000-10:00');
+		expect(nextDate.toMillis()).toBeGreaterThan(start.toMillis());
+	});
 	it('Should schedule jobs inside offset changes when started exactly one month before, for monthly jobs', () => {
 		// there is a DST jump on March 9 at midnight
 		let currentDate = DateTime.fromISO('2025-02-09T00:30:00', {
