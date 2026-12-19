@@ -1,3 +1,20 @@
+## [5.0.1](https://github.com/kelektiv/node-cron/compare/v5.0.0...v5.0.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **time:** recover existing wall times misresolved before a fall-back transition ([#1104](https://github.com/kelektiv/node-cron/issues/1104)) ([f78d945](https://github.com/kelektiv/node-cron/commit/f78d945356620895ff1111b137f8296c74aa3f31)), closes [#1092](https://github.com/kelektiv/node-cron/issues/1092) [#1103](https://github.com/kelektiv/node-cron/issues/1103)
+
+### ♻️ Chores
+
+* **action:** update actions/create-github-app-token action to v3 ([#1052](https://github.com/kelektiv/node-cron/issues/1052)) ([686e133](https://github.com/kelektiv/node-cron/commit/686e133525ecf015744dab4a524d83d79ee1aa94))
+* **action:** update actions/upload-artifact action to v7 ([#1035](https://github.com/kelektiv/node-cron/issues/1035)) ([2620e30](https://github.com/kelektiv/node-cron/commit/2620e30e8c9372acbb075106a889b8e3d217299a))
+* **deps:** update dependency [@fast-check](https://github.com/fast-check)/jest to v3 ([#1109](https://github.com/kelektiv/node-cron/issues/1109)) ([3a578dc](https://github.com/kelektiv/node-cron/commit/3a578dc80fb15dc5d9eb022214a1f060a27c3b4a))
+* **deps:** update dependency cross-env to v10 ([#1002](https://github.com/kelektiv/node-cron/issues/1002)) ([cdf2ca2](https://github.com/kelektiv/node-cron/commit/cdf2ca2f8b07cbfce6e484e7cf53ef0c0155478e))
+* **deps:** update dependency lint-staged to v17 ([#1061](https://github.com/kelektiv/node-cron/issues/1061)) ([50cc3bb](https://github.com/kelektiv/node-cron/commit/50cc3bb2c11c992bdb98f05c3fadd1e3c670854a))
+* **deps:** update dependency typescript to v6 ([#1077](https://github.com/kelektiv/node-cron/issues/1077)) ([0178595](https://github.com/kelektiv/node-cron/commit/0178595bf25b500e54087a82b6507087a73a2bc7))
+* **deps:** update linters ([#1073](https://github.com/kelektiv/node-cron/issues/1073)) ([0846f8a](https://github.com/kelektiv/node-cron/commit/0846f8ae68b197fb9c23326dbaec65af481a5269))
+* **deps:** update node.js to v26 ([#1101](https://github.com/kelektiv/node-cron/issues/1101)) ([5f7e9b7](https://github.com/kelektiv/node-cron/commit/5f7e9b7d4ea4997976beb085f6f7ff07e4525d3a))
+
 ## [5.0.0](https://github.com/kelektiv/node-cron/compare/v4.4.2...v5.0.0) (2026-12-16)
 
 ### ⚠ Breaking changes
