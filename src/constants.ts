@@ -6,6 +6,10 @@ export const CONSTRAINTS = Object.freeze({
 	month: [1, 12],
 	dayOfWeek: [0, 7]
 } as const);
+// the most days each month can have, february in a leap year
+export const MONTH_MAX_DAYS = Object.freeze([
+	31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
+] as const);
 export const PARSE_DEFAULTS = Object.freeze({
 	second: '0',
 	minute: '*',
