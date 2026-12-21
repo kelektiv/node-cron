@@ -51,6 +51,35 @@ describe('cron', () => {
 		warnSpy.mockRestore();
 	});
 
+	it('should fire a one-time date job when the timer wakes up just after the date (#813)', () => {
+		const clock = sinon.useFakeTimers();
+		const realNow = Date.now.bind(Date);
+		let skew = 0;
+		const nowSpy = jest
+			.spyOn(Date, 'now')
+			.mockImplementation(() => realNow() + skew);
+
+		const job = new CronJob(new Date(1000), callback, null, false);
+
+		// the clock jumps forward between computing the timeout and arming the
+		// timer (slow machine), so the timer wakes up after the date but before
+		// the expected deadline
+		const getTimeout = job.cronTime.getTimeout.bind(job.cronTime);
+		sinon.stub(job.cronTime, 'getTimeout').callsFake(() => {
+			const timeout = getTimeout();
+			skew = 5;
+			return timeout;
+		});
+
+		job.start();
+		skew = 2;
+
+		expect(() => clock.tick(1000)).not.toThrow();
+		expect(callback).toHaveBeenCalledTimes(1);
+
+		nowSpy.mockRestore();
+	});
+
 	describe('with seconds', () => {
 		it('should run every second (* * * * * *)', () => {
 			const clock = sinon.useFakeTimers();
