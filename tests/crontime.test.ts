@@ -353,6 +353,37 @@ describe('crontime', () => {
 		});
 	});
 
+	describe('serialization', () => {
+		it('should not collapse near-complete ranges to wildcards', () => {
+			expect(new CronTime('0-58 * * * * *', 'UTC').toJSON()).toEqual([
+				'0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58',
+				'*',
+				'*',
+				'*',
+				'*',
+				'*'
+			]);
+			expect(new CronTime('* * * * * 0-5', 'UTC').toString()).toBe(
+				'* * * * * 0,1,2,3,4,5'
+			);
+			expect(new CronTime('* * * 1-30 * *', 'UTC').toString()).toBe(
+				`* * * ${Array.from({ length: 30 }, (_, i) => i + 1).join(',')} * *`
+			);
+			expect(new CronTime('* * * * 1-11 *', 'UTC').toString()).toBe(
+				`* * * * ${Array.from({ length: 11 }, (_, i) => i + 1).join(',')} *`
+			);
+		});
+
+		it('should still collapse full ranges to wildcards', () => {
+			expect(new CronTime('0-59 * * * * *', 'UTC').toString()).toBe(
+				'* * * * * *'
+			);
+			expect(new CronTime('* * * * * 0-6', 'UTC').toString()).toBe(
+				'* * * * * *'
+			);
+		});
+	});
+
 	describe('should throw an exception because `L` not supported', () => {
 		it('(* * * L * *)', () => {
 			expect(() => {
