@@ -11,7 +11,7 @@ import {
 	TIME_UNITS_LEN,
 	TIME_UNITS_MAP
 } from './constants';
-import { CronError, ExclusiveParametersError } from './errors';
+import { assertExclusiveTimeZoneAndUtcOffset, CronError } from './errors';
 import {
 	CronJobParams,
 	Ranges,
@@ -41,32 +41,16 @@ export class CronTime {
 	private month: TimeUnitField<'month'> = {};
 	private dayOfWeek: TimeUnitField<'dayOfWeek'> = {};
 
-	// whether the raw day-of-month / day-of-week field was a literal "*".
-	// crontab(5) ORs the two day fields only when neither contains "*", so we
-	// must track the literal wildcard rather than infer it from cardinality (a
-	// full-coverage range like "1-31" has full cardinality yet is not "*").
 	private dayOfMonthWildcard = false;
 	private dayOfWeekWildcard = false;
 
 	constructor(
 		source: CronJobParams['cronTime'],
 		timeZone?: CronJobParams['timeZone'],
-		utcOffset?: null
-	);
-	constructor(
-		source: CronJobParams['cronTime'],
-		timeZone?: null,
-		utcOffset?: CronJobParams['utcOffset']
-	);
-	constructor(
-		source: CronJobParams['cronTime'],
-		timeZone?: CronJobParams['timeZone'],
 		utcOffset?: CronJobParams['utcOffset']
 	) {
 		// runtime check for JS users
-		if (timeZone != null && utcOffset != null) {
-			throw new ExclusiveParametersError('timeZone', 'utcOffset');
-		}
+		assertExclusiveTimeZoneAndUtcOffset(timeZone, utcOffset);
 
 		if (timeZone) {
 			const dt = DateTime.fromObject({}, { zone: timeZone });
@@ -115,6 +99,60 @@ export class CronTime {
 
 	private _getWeekDay(date: DateTime) {
 		return date.weekday === 7 ? 0 : date.weekday;
+	}
+
+	/**
+	 * day of month and day of week are combined with OR when both are restricted
+	 */
+	private _matchesDay(date: DateTime) {
+		return !(
+			(!(date.day in this.dayOfMonth) &&
+				!this.dayOfMonthWildcard &&
+				!(
+					this._getWeekDay(date) in this.dayOfWeek && !this.dayOfWeekWildcard
+				)) ||
+			(!(this._getWeekDay(date) in this.dayOfWeek) &&
+				!this.dayOfWeekWildcard &&
+				!(date.day in this.dayOfMonth && !this.dayOfMonthWildcard))
+		);
+	}
+
+	/**
+	 * whether the wall-clock fields of a date satisfy the cron expression
+	 */
+	private _matches(date: DateTime) {
+		return this._matchesMinute(date) && date.second in this.second;
+	}
+
+	/**
+	 * same as _matches, ignoring seconds
+	 */
+	private _matchesMinute(date: DateTime) {
+		return (
+			date.month in this.month &&
+			this._matchesDay(date) &&
+			date.hour in this.hour &&
+			date.minute in this.minute
+		);
+	}
+
+	/**
+	 * first date in [from, to) whose wall-clock fields satisfy the cron expression
+	 */
+	private _firstMatchBetween<T extends DateTime>(from: T, to: DateTime) {
+		let date = from;
+		while (date < to) {
+			if (this._matches(date)) {
+				return date;
+			}
+
+			// a minute that does not match has no matching second either
+			date = this._matchesMinute(date)
+				? date.plus({ second: 1 })
+				: date.plus({ minute: 1 }).startOf('minute');
+		}
+
+		return null;
 	}
 
 	/**
@@ -261,7 +299,6 @@ export class CronTime {
 		 */
 		const maxMatch = DateTime.now().plus({ years: 8 });
 		// determine next date
-		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
 		while (true) {
 			// hard stop if the current date is after the maximum match interval
 			if (date > maxMatch) {
@@ -286,20 +323,7 @@ export class CronTime {
 				continue;
 			}
 
-			// crontab(5): when both day fields are restricted (neither is a
-			// literal "*"), the command runs when EITHER matches (OR). A field
-			// is restricted by the wildcard token, not by its cardinality, so a
-			// full-coverage range like "1-31" still counts as restricted.
-			if (
-				(!(date.day in this.dayOfMonth) &&
-					!this.dayOfMonthWildcard &&
-					!(
-						this._getWeekDay(date) in this.dayOfWeek && !this.dayOfWeekWildcard
-					)) ||
-				(!(this._getWeekDay(date) in this.dayOfWeek) &&
-					!this.dayOfWeekWildcard &&
-					!(date.day in this.dayOfMonth && !this.dayOfMonthWildcard))
-			) {
+			if (!this._matchesDay(date)) {
 				date = date.plus({ days: 1 });
 				date = date.set({ hour: 0, minute: 0, second: 0 });
 
@@ -345,6 +369,9 @@ export class CronTime {
 
 		const expectedHour = date.hour;
 		const expectedMinute = date.minute;
+		// the search above works on wall-clock fields; keep them so a wall
+		// time that resolves to the wrong instant can be recognised below
+		const expectedDate = date;
 
 		date = DateTime.fromFormat(
 			`${date.year}-${date.month}-${date.day} ${date.hour}:${date.minute}:${date.second}`,
@@ -353,11 +380,50 @@ export class CronTime {
 				zone: timeZone
 			}
 		);
-		const nonDSTReferenceDate = DateTime.fromFormat(
+		// january falls inside daylight saving time in the southern hemisphere,
+		// so the offset outside daylight saving time is the smaller of the
+		// january and july offsets
+		const januaryReferenceDate = DateTime.fromFormat(
 			`${date.year}-1-1 0:0:0`,
 			'yyyy-M-d H:m:s',
 			{ zone: timeZone }
 		);
+		const julyReferenceDate = DateTime.fromFormat(
+			`${date.year}-7-1 0:0:0`,
+			'yyyy-M-d H:m:s',
+			{ zone: timeZone }
+		);
+		const nonDSTReferenceDate =
+			januaryReferenceDate.offset <= julyReferenceDate.offset
+				? januaryReferenceDate
+				: julyReferenceDate;
+
+		// a wall time shortly before a fall-back transition can resolve to an
+		// instant whose wall-clock fields differ, even though the wall time
+		// exists; shifting the instant back by that error recovers it. a wall
+		// time inside a forward jump never verifies here, so it still falls
+		// through to the rewind below
+		if (expectedHour !== date.hour || expectedMinute !== date.minute) {
+			const resolvedDate = DateTime.fromFormat(
+				`${date.year}-${date.month}-${date.day} ${date.hour}:${date.minute}:${date.second}`,
+				'yyyy-M-d H:m:s',
+				{
+					zone: 'UTC'
+				}
+			);
+			const shift = resolvedDate.toMillis() - expectedDate.toMillis();
+			const correctedDate = date.minus({ milliseconds: shift });
+			if (
+				correctedDate.year === expectedDate.year &&
+				correctedDate.month === expectedDate.month &&
+				correctedDate.day === expectedDate.day &&
+				correctedDate.hour === expectedDate.hour &&
+				correctedDate.minute === expectedDate.minute &&
+				correctedDate.second === expectedDate.second
+			) {
+				date = correctedDate;
+			}
+		}
 
 		// if the hour or minute is different from expected and
 		// if date we assume to not be under daylight savings has a different offset
@@ -374,6 +440,9 @@ export class CronTime {
 
 		// handle cases where time jumps back due to Daylight Savings (ambiguous times)
 
+		// equal wall-clock fields can also coincide across a forward jump,
+		// where no time repeats, so a jump back additionally requires an
+		// offset decrease in the preceding hours
 		// daylight savings jumps are either 60 or 30 minutes
 		const hourTestDate = date.minus({ hour: 1 });
 		const twoHourTestDate = date.minus({ hour: 2 });
@@ -382,18 +451,22 @@ export class CronTime {
 		if (
 			(hourTestDate.hour === date.hour ||
 				twoHourTestDate.hour === hourTestDate.hour) &&
+			(hourTestDate.offset > date.offset ||
+				twoHourTestDate.offset > hourTestDate.offset) &&
 			hourTestDate > start
 		) {
-			date = hourTestDate;
+			date = this._firstMatchBetween(hourTestDate, date) ?? date;
 		}
 		// similar for half hour jumps
 		const halfHourTestDate = date.minus({ minute: 30 });
 		if (
 			(halfHourTestDate.minute === date.minute ||
 				hourTestDate.minute === halfHourTestDate.minute) &&
+			(halfHourTestDate.offset > date.offset ||
+				hourTestDate.offset > halfHourTestDate.offset) &&
 			halfHourTestDate > start
 		) {
-			date = halfHourTestDate;
+			date = this._firstMatchBetween(halfHourTestDate, date) ?? date;
 		}
 
 		return date;
@@ -508,9 +581,6 @@ export class CronTime {
 			}
 		});
 
-		// record whether this day field was a literal "*" before we expand it,
-		// so the OR-semantics in getNextDateFrom can key off the wildcard token
-		// rather than the resulting cardinality
 		if (unit === 'dayOfMonth') {
 			this.dayOfMonthWildcard = value.includes('*');
 		} else if (unit === 'dayOfWeek') {

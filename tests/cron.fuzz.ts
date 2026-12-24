@@ -1,4 +1,3 @@
-/* eslint-disable jest/no-standalone-expect */
 import { fc, test } from '@fast-check/jest';
 import { CronJob } from '../src/job';
 import { CronError } from '../src/errors';
@@ -34,20 +33,18 @@ function testCronJob(
 	// 	`${cronTime} | ${start} | ${timeZone} | ${runOnInit} | ${utcOffset} | ${unrefTimeout} | ${tzOrOffset}`
 	// );
 	try {
-		const job = new CronJob(
+		const baseParams = {
 			cronTime,
-			function () {},
-			null,
+			onTick: function () {},
+			onComplete: null,
 			start,
-			(tzOrOffset ? timeZone : null) as typeof tzOrOffset extends true
-				? string
-				: null,
-			null,
+			context: null,
 			runOnInit,
-			(tzOrOffset ? null : utcOffset) as typeof tzOrOffset extends true
-				? null
-				: number,
 			unrefTimeout
+		};
+
+		const job = CronJob.from(
+			tzOrOffset ? { ...baseParams, timeZone } : { ...baseParams, utcOffset }
 		);
 
 		expect(job.isActive).toBe(start);
@@ -120,7 +117,6 @@ test.prop(
 	'CronJob should behave as expected and not error unexpectedly (with anything inputs)',
 	params => {
 		testCronJob(
-			// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
 			params as any,
 			err => err instanceof CronError || err instanceof TypeError
 		);
