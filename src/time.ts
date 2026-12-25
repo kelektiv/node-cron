@@ -41,6 +41,9 @@ export class CronTime {
 	private month: TimeUnitField<'month'> = {};
 	private dayOfWeek: TimeUnitField<'dayOfWeek'> = {};
 
+	private dayOfMonthHasStar = false;
+	private dayOfWeekHasStar = false;
+
 	constructor(
 		source: CronJobParams['cronTime'],
 		timeZone?: CronJobParams['timeZone'],
@@ -102,20 +105,16 @@ export class CronTime {
 	 * day of month and day of week are combined with OR when both are restricted
 	 */
 	private _matchesDay(date: DateTime) {
-		return !(
-			(!(date.day in this.dayOfMonth) &&
-				Object.keys(this.dayOfMonth).length !== 31 &&
-				!(
-					this._getWeekDay(date) in this.dayOfWeek &&
-					Object.keys(this.dayOfWeek).length !== 7
-				)) ||
-			(!(this._getWeekDay(date) in this.dayOfWeek) &&
-				Object.keys(this.dayOfWeek).length !== 7 &&
-				!(
-					date.day in this.dayOfMonth &&
-					Object.keys(this.dayOfMonth).length !== 31
-				))
-		);
+		const isInDayOfMonth = date.day in this.dayOfMonth;
+		const isInDayOfWeek = this._getWeekDay(date) in this.dayOfWeek;
+		const isAnyDayOfMonth =
+			this.dayOfMonthHasStar && Object.keys(this.dayOfMonth).length === 31;
+		const isAnyDayOfWeek =
+			this.dayOfWeekHasStar && Object.keys(this.dayOfWeek).length === 7;
+
+		return isAnyDayOfMonth || isAnyDayOfWeek
+			? isInDayOfMonth && isInDayOfWeek
+			: isInDayOfMonth || isInDayOfWeek;
 	}
 
 	/**
@@ -581,6 +580,12 @@ export class CronTime {
 				);
 			}
 		});
+
+		if (unit === 'dayOfMonth') {
+			this.dayOfMonthHasStar = value.includes('*');
+		} else if (unit === 'dayOfWeek') {
+			this.dayOfWeekHasStar = value.includes('*');
+		}
 
 		// "*" is a shortcut to [low-high] range for the field
 		value = value.replace(RE_WILDCARDS, `${low}-${high}`);

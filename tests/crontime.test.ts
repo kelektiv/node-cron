@@ -825,6 +825,24 @@ describe('crontime', () => {
 			new CronTime('* * * * *', 'Asia/Amman', 120);
 		}).toThrow();
 	});
+
+	it.each([
+		['0 0 12 1-31 * 1', [1, 2, 3, 4, 5]],
+		['0 0 12 10 * 0-6', [1, 2, 3, 4, 5]],
+		['0 0 12 */1 * 1', [1, 8, 15, 22, 29]],
+		['0 0 12 */2 * *', [1, 3, 5, 7, 9]],
+		['0 0 12 * * */2', [2, 4, 6, 7, 9]]
+	])('should match the right days for %s', (cronTime, expected) => {
+		const ct = new CronTime(cronTime);
+		let date = DateTime.fromISO('2026-06-01T00:00:00.000Z', { zone: 'utc' });
+
+		const days = expected.map(() => {
+			date = ct.getNextDateFrom(date, 'utc');
+			return date.day;
+		});
+
+		expect(days).toEqual(expected);
+	});
 });
 
 describe('validateCronExpression', () => {
