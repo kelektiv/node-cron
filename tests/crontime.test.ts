@@ -527,6 +527,87 @@ describe('crontime', () => {
 			valid.getNextDateFrom(firstValid, 'Australia/Lord_Howe').toISO()
 		).toEqual('2025-10-06T03:00:00.000+11:00');
 	});
+	it('should rewind skipped spring-forward times with non-zero seconds to the exact transition instant', () => {
+		// europe/Berlin DST starts on 29 Mar 2026, 02:00 +01:00 -> 03:00 +02:00
+		const berlinStart = DateTime.fromISO('2026-03-29T01:59:00', {
+			zone: 'Europe/Berlin'
+		});
+		const berlin = new CronTime('45 0 2,3 * * *', 'Europe/Berlin');
+		const berlinFirst = berlin.getNextDateFrom(berlinStart, 'Europe/Berlin');
+		expect(berlinFirst.toISO()).toEqual('2026-03-29T03:00:00.000+02:00');
+		const berlinSecond = berlin.getNextDateFrom(berlinFirst, 'Europe/Berlin');
+		expect(berlinSecond.toISO()).toEqual('2026-03-29T03:00:45.000+02:00');
+		expect(
+			berlin.getNextDateFrom(berlinSecond, 'Europe/Berlin').toISO()
+		).toEqual('2026-03-30T02:00:45.000+02:00');
+
+		// australia/Lord_Howe DST starts on 5 Oct 2025, 02:00 +10:30 -> 02:30 +11:00
+		const lordHoweStart = DateTime.fromISO('2025-10-05T01:59:00', {
+			zone: 'Australia/Lord_Howe'
+		});
+		const lordHowe = new CronTime('45 0,30 2 * * *', 'Australia/Lord_Howe');
+		const lordHoweFirst = lordHowe.getNextDateFrom(
+			lordHoweStart,
+			'Australia/Lord_Howe'
+		);
+		expect(lordHoweFirst.toISO()).toEqual('2025-10-05T02:30:00.000+11:00');
+		const lordHoweSecond = lordHowe.getNextDateFrom(
+			lordHoweFirst,
+			'Australia/Lord_Howe'
+		);
+		expect(lordHoweSecond.toISO()).toEqual('2025-10-05T02:30:45.000+11:00');
+		expect(
+			lordHowe.getNextDateFrom(lordHoweSecond, 'Australia/Lord_Howe').toISO()
+		).toEqual('2025-10-06T02:00:45.000+11:00');
+	});
+	it('should rewind boundary seconds and minutes during spring-forward transitions', () => {
+		const berlinStart = DateTime.fromISO('2026-03-29T01:59:00', {
+			zone: 'Europe/Berlin'
+		});
+		const firstSecond = new CronTime('1 0 2,3 * * *', 'Europe/Berlin');
+		const firstSecondHit = firstSecond.getNextDateFrom(
+			berlinStart,
+			'Europe/Berlin'
+		);
+		expect(firstSecondHit.toISO()).toEqual('2026-03-29T03:00:00.000+02:00');
+		expect(
+			firstSecond.getNextDateFrom(firstSecondHit, 'Europe/Berlin').toISO()
+		).toEqual('2026-03-29T03:00:01.000+02:00');
+
+		const lastSkippedBerlin = new CronTime('59 59 2 * * *', 'Europe/Berlin');
+		const lastSkippedBerlinHit = lastSkippedBerlin.getNextDateFrom(
+			berlinStart,
+			'Europe/Berlin'
+		);
+		expect(lastSkippedBerlinHit.toISO()).toEqual(
+			'2026-03-29T03:00:00.000+02:00'
+		);
+		expect(
+			lastSkippedBerlin
+				.getNextDateFrom(lastSkippedBerlinHit, 'Europe/Berlin')
+				.toISO()
+		).toEqual('2026-03-30T02:59:59.000+02:00');
+
+		const lordHoweStart = DateTime.fromISO('2025-10-05T01:59:00', {
+			zone: 'Australia/Lord_Howe'
+		});
+		const lastSkippedLordHowe = new CronTime(
+			'59 29 2 * * *',
+			'Australia/Lord_Howe'
+		);
+		const lastSkippedLordHoweHit = lastSkippedLordHowe.getNextDateFrom(
+			lordHoweStart,
+			'Australia/Lord_Howe'
+		);
+		expect(lastSkippedLordHoweHit.toISO()).toEqual(
+			'2025-10-05T02:30:00.000+11:00'
+		);
+		expect(
+			lastSkippedLordHowe
+				.getNextDateFrom(lastSkippedLordHoweHit, 'Australia/Lord_Howe')
+				.toISO()
+		).toEqual('2025-10-06T02:29:59.000+11:00');
+	});
 	it('should run every 30 minutes through a 30 minute fall-back jump', () => {
 		// australia/Lord_Howe DST ends on 6 Apr 2025, 02:00 +11:00 -> 01:30 +10:30,
 		// so 01:30 happens twice and both occurrences must run

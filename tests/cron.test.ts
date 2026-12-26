@@ -1534,6 +1534,58 @@ describe('cron', () => {
 			job.stop();
 		});
 
+		it('should fire both skipped and post-transition callbacks on Berlin spring-forward jump', () => {
+			// europe/Berlin DST starts on 29 Mar 2026, 02:00 +01:00 -> 03:00 +02:00 (01:00:00Z)
+			const clock = sinon.useFakeTimers(Date.parse('2026-03-29T00:59:00.000Z'));
+			const fireTimes: number[] = [];
+			const job = new CronJob(
+				'45 0 2,3 * * *',
+				() => {
+					fireTimes.push(Date.now());
+				},
+				null,
+				true,
+				'Europe/Berlin'
+			);
+
+			try {
+				clock.tick(120_000);
+				expect(fireTimes).toEqual([
+					Date.parse('2026-03-29T01:00:00.000Z'),
+					Date.parse('2026-03-29T01:00:45.000Z')
+				]);
+			} finally {
+				job.stop();
+				clock.restore();
+			}
+		});
+
+		it('should fire both skipped and post-transition callbacks on Lord Howe 30-minute spring-forward jump', () => {
+			// australia/Lord_Howe DST starts on 5 Oct 2025, 02:00 +10:30 -> 02:30 +11:00 (15:30:00Z)
+			const clock = sinon.useFakeTimers(Date.parse('2025-10-04T15:29:00.000Z'));
+			const fireTimes: number[] = [];
+			const job = new CronJob(
+				'45 0,30 2 * * *',
+				() => {
+					fireTimes.push(Date.now());
+				},
+				null,
+				true,
+				'Australia/Lord_Howe'
+			);
+
+			try {
+				clock.tick(120_000);
+				expect(fireTimes).toEqual([
+					Date.parse('2025-10-04T15:30:00.000Z'),
+					Date.parse('2025-10-04T15:30:45.000Z')
+				]);
+			} finally {
+				job.stop();
+				clock.restore();
+			}
+		});
+
 		it('should still execute at the desired interval when the time changes back one hour', () => {
 			// there are two instances of 2 am. Setting to an earlier time so it is not ambiguous
 			// see https://moment.github.io/luxon/#/zones?id=ambiguous-times
