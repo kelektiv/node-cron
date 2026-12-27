@@ -476,7 +476,7 @@ export class CronTime {
 	 * wildcard, or all params in array (for to string)
 	 */
 	private _wcOrAll(unit: TimeUnit) {
-		if (this._hasAll(unit)) {
+		if (this._hasAll(unit) && !this._isExplicitDayRange(unit)) {
 			return '*';
 		}
 
@@ -486,6 +486,22 @@ export class CronTime {
 		}
 
 		return all.join(',');
+	}
+
+	private _isExplicitDayRange(unit: TimeUnit) {
+		if (unit === 'dayOfMonth') {
+			return (
+				!this.dayOfMonthHasStar && Object.keys(this.dayOfWeek).length !== 7
+			);
+		}
+
+		if (unit === 'dayOfWeek') {
+			return (
+				!this.dayOfWeekHasStar && Object.keys(this.dayOfMonth).length !== 31
+			);
+		}
+
+		return false;
 	}
 
 	private _hasAll(unit: TimeUnit) {
