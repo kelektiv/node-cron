@@ -857,4 +857,23 @@ describe('validateCronExpression', () => {
 			expect(validation.error).toBeInstanceOf(CronError);
 		});
 	});
+
+	it('should return false for days that never occur in the given months', () => {
+		['0 0 30 2 *', '0 0 31 4,6,9,11 *'].forEach(expression => {
+			const validation = validateCronExpression(expression);
+			expect(validation.valid).toBe(false);
+			expect(validation.error).toBeInstanceOf(CronError);
+			expect(validation.error?.message).toMatch(/never occurs/);
+		});
+	});
+
+	it('should return true for leap day and for impossible days with a restricted day of week', () => {
+		// 29 Feb occurs in leap years; with a restricted day of week the
+		// day-of-month/day-of-week OR means 30 Feb still fires on Mondays.
+		['0 0 29 2 *', '0 0 30 2 1', '0 0 31 1,4 *'].forEach(expression => {
+			const validation = validateCronExpression(expression);
+			expect(validation.valid).toBe(true);
+			expect(validation.error).toBeUndefined();
+		});
+	});
 });

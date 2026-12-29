@@ -551,6 +551,34 @@ export class CronTime {
 				units[i - (TIME_UNITS_LEN - unitsLen)] ?? PARSE_DEFAULTS[unit];
 			this._parseField(cur, unit);
 		}
+
+		this._validateDayOfMonth();
+	}
+
+	/**
+	 * reject a day-of-month that never occurs in any of the selected months
+	 * (eg 30 February), which would otherwise only fail when scheduling.
+	 * February counts as 29 days so leap-day schedules stay valid, and a
+	 * restricted day of week keeps the expression valid because
+	 * day-of-month and day-of-week are combined with OR.
+	 */
+	private _validateDayOfMonth() {
+		if (Object.keys(this.dayOfWeek).length !== 7) {
+			return;
+		}
+
+		const maxDayByMonth = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+		const months = Object.keys(this.month).map(Number);
+		const days = Object.keys(this.dayOfMonth).map(Number);
+		const maxDay = Math.max(
+			...months.map(month => maxDayByMonth[month - 1] ?? 31)
+		);
+
+		if (Math.min(...days) > maxDay) {
+			throw new CronError(
+				`Day ${Math.min(...days)} never occurs in month(s) ${months.join(', ')}`
+			);
+		}
 	}
 
 	/**
