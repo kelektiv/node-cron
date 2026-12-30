@@ -1180,6 +1180,22 @@ describe('cron', () => {
 			});
 			expect(job.nextDates()).toHaveLength(0);
 		});
+
+		it('should give an array for a date-based schedule', () => {
+			const d = new Date(Date.now() + 60000);
+			const job = CronJob.from({
+				cronTime: d,
+				onTick: callback,
+				start: false
+			});
+
+			expect(job.nextDates()).toEqual([]);
+			expect(job.nextDates(0)).toEqual([]);
+			expect(job.nextDates(2).map(date => date.toMillis())).toEqual([
+				d.getTime()
+			]);
+			expect(job.nextDate().toMillis()).toEqual(d.getTime());
+		});
 	});
 
 	it('should automatically setup a new timeout if we roll past the max timeout delay', () => {
