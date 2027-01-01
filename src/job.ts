@@ -221,7 +221,7 @@ export class CronJob<OC extends CronOnCompleteCommand | null = null, C = null> {
 		this.stop();
 
 		this.cronTime = time;
-		if (time.realDate) this.runOnce = true;
+		this.runOnce = time.realDate;
 
 		if (wasRunning) this.start();
 	}
