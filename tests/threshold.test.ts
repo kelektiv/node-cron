@@ -246,4 +246,62 @@ describe('threshold behavior', () => {
 
 		job.stop();
 	});
+
+	it('should not reschedule if onTick stops the job during immediate execution', () => {
+		let job!: CronJob;
+		job = CronJob.from({
+			cronTime: '* * * * * *',
+			onTick: () => {
+				callback();
+				job.stop();
+			},
+			start: false,
+			threshold: 500
+		});
+
+		const getTimeoutStub = sinon
+			.stub(job.cronTime, 'getTimeout')
+			.onCall(0)
+			.returns(-100)
+			.onCall(1)
+			.returns(100);
+
+		const clock = sinon.useFakeTimers();
+		job.start();
+		clock.tick(500);
+
+		expect(callback).toHaveBeenCalledTimes(1);
+		expect(job.isActive).toBe(false);
+		expect(getTimeoutStub.callCount).toBe(1);
+	});
+
+	it('should clamp rescheduled timeout to MAXDELAY after a negative timeout', () => {
+		const MAXDELAY = 2147483647;
+		const ONE_YEAR = 31536000000;
+
+		const job = CronJob.from({
+			cronTime: '0 0 1 1 *',
+			onTick: callback,
+			start: false,
+			threshold: 500
+		});
+
+		sinon
+			.stub(job.cronTime, 'getTimeout')
+			.onCall(0)
+			.returns(-100)
+			.onCall(1)
+			.returns(ONE_YEAR);
+
+		sinon.useFakeTimers();
+		const setTimeoutSpy = sinon.spy(global, 'setTimeout');
+
+		job.start();
+
+		expect(callback).toHaveBeenCalledTimes(1);
+		expect(setTimeoutSpy.calledOnce).toBe(true);
+		expect(setTimeoutSpy.firstCall.args[1]).toBe(MAXDELAY);
+
+		job.stop();
+	});
 });

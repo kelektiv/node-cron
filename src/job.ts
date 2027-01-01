@@ -334,15 +334,21 @@ export class CronJob<OC extends CronOnCompleteCommand | null = null, C = null> {
 			}
 		};
 
-		if (timeout >= 0) {
-			// don't try to sleep more than MAXDELAY ms at a time.
-
-			if (timeout > MAXDELAY) {
-				remaining = timeout - MAXDELAY;
+		const schedule = (delay: number) => {
+			if (delay > MAXDELAY) {
+				remaining = delay - MAXDELAY;
 				timeout = MAXDELAY;
+			} else {
+				remaining = 0;
+				timeout = delay;
 			}
 
 			setCronTimeout(timeout);
+		};
+
+		if (timeout >= 0) {
+			// don't try to sleep more than MAXDELAY ms at a time.
+			schedule(timeout);
 		} else {
 			// handle negative timeout
 			const absoluteTimeout = Math.abs(timeout);
@@ -362,8 +368,9 @@ export class CronJob<OC extends CronOnCompleteCommand | null = null, C = null> {
 				);
 			}
 
-			timeout = this.cronTime.getTimeout();
-			setCronTimeout(timeout);
+			if (!this._isActive) return;
+
+			schedule(this.cronTime.getTimeout());
 		}
 	}
 
