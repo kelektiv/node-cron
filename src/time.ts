@@ -194,7 +194,12 @@ export class CronTime {
 				throw new CronError('WARNING: Date in past. Will never be fired.');
 			}
 
-			return date;
+			if (i === undefined || isNaN(i) || i < 0) {
+				return date;
+			}
+
+			// a date-based schedule has only one upcoming occurrence
+			return i === 0 ? [] : [date];
 		}
 
 		if (i === undefined || isNaN(i) || i < 0) {
