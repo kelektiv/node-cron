@@ -495,7 +495,7 @@ export class CronTime {
 		const high =
 			unit === TIME_UNITS_MAP.DAY_OF_WEEK ? constraints[1] - 1 : constraints[1];
 
-		for (let i = low, n = high; i < n; i++) {
+		for (let i = low, n = high; i <= n; i++) {
 			if (!(i in this[unit])) {
 				return false;
 			}
