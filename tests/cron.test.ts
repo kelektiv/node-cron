@@ -1142,6 +1142,26 @@ describe('cron', () => {
 			expect(callback).toHaveBeenCalledTimes(1);
 			expect(job.isActive).toBe(false);
 		});
+
+		it('should create one-time job, setTime with cron expression, start and run repeatedly', () => {
+			const clock = sinon.useFakeTimers();
+
+			const job = CronJob.from({
+				cronTime: new Date(Date.now() + 5000),
+				onTick: callback
+			});
+
+			job.setTime(new CronTime('* * * * * *'));
+
+			job.start();
+
+			clock.tick(3000);
+
+			expect(callback).toHaveBeenCalledTimes(3);
+			expect(job.isActive).toBe(true);
+
+			job.stop();
+		});
 	});
 
 	describe('nextDate(s)', () => {
